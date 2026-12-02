@@ -18,6 +18,10 @@ def execute_json(config_path):
             if os.path.exists(output_path) and not overwrite:
                 logger.info(f"Output file {output_path} already exists. Skipping task.")
                 continue
+            random_seed = param.get('random_seed', cfg.get('random_seed', common_param.get('random_seed')))
+            if random_seed is not None:
+                random.seed(random_seed)
+                np.random.seed(random_seed)
             roi_path = param.get('roi_shp', common_param.get('roi_shp', None))
             roi_shp = gpd.read_file(roi_path).geometry[0] if roi_path else None
             wall_path = param.get('wall_shp', common_param.get('wall_shp', None))
