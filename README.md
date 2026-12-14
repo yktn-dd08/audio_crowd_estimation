@@ -39,8 +39,8 @@
 | `database/datasets/` | 公開人流データ（ETH, DUT, Edinburgh, Grand Central）の DB 取り込み | [database/datasets/README.md](database/datasets/README.md) |
 | `simulation/` | 人流軌跡シミュレーション、足音の音響シミュレーション | [simulation/README.md](simulation/README.md) |
 | `preprocess/` | 足音セグメンテーション・足音タグ付与、特徴量計算、DISCO データの前処理 | [preprocess/README.md](preprocess/README.md) |
-| `analysis/` | モデルの学習・推論・Optuna 探索、AFPILD 評価 | [analysis/README.md](analysis/README.md) |
-| `tools/` | パイプライン実行、設定 JSON の一括生成、結果集計、可視化、実録音データの処理 | [tools/README.md](tools/README.md) |
+| `analysis/` | モデルの学習・推論・Optuna 探索 | [analysis/README.md](analysis/README.md) |
+| `tools/` | パイプライン実行、設定 JSON の一括生成、結果集計、可視化、実録音データの処理、AFPILD・STARSS23 の評価（`tools/afpild/`・`tools/starss23/`）、それらの共通部品（`tools/common/`） | [tools/README.md](tools/README.md) |
 | `video/` | 動画・録音アノテーションからの人数データ作成 | [video/README.md](video/README.md) |
 | `gui/` | 音声と軌跡を同期再生する Jupyter 用プレイヤー | [gui/README.md](gui/README.md) |
 | `model/` | モデル定義（`SimpleCNN2`, `MultiChannelSimpleCNN`, `Conv1dTransformer`, `ASTRegressor`, `LeastSquareModel` など） | [analysis/README.md](analysis/README.md#model_param-の主なキー) |
@@ -81,7 +81,7 @@ PostgreSQL からデータを抽出・取り込みする場合は、PostgreSQL +
 
 ## 共通の約束事
 
-- コマンドは **リポジトリのルート** から `python -m <パッケージ>.<モジュール>` の形式で実行します（`analysis/afpild_*.py` のみスクリプト直接実行）。
+- コマンドは **リポジトリのルート** から `python -m <パッケージ>.<モジュール>` の形式で実行します。
 - 各コマンドのオプションは `-h` で確認できます。
 - 多くの処理は JSON 設定の `task_list` に複数タスクを列挙して一括実行できます。共通値はトップレベル（または `param`）に、個別値は各タスクに書き、**タスク側の値が優先** されます。
 - 多くの一括処理は、出力が既に存在するタスクを **スキップ** します。再実行したい場合は JSON に `"overwrite": true` を指定するか、出力を削除してください。
@@ -135,7 +135,8 @@ PostgreSQL からデータを抽出・取り込みする場合は、PostgreSQL +
 | `python -m preprocess.disco_data` | DISCO データセットの前処理 | [preprocess/README.md](preprocess/README.md) |
 | `python -m analysis.model_training` | 学習・推論・Optuna 探索・ファインチューニング | [analysis/README.md](analysis/README.md) |
 | `python -m analysis.export_least_square_csv` | 最小二乗法用の CSV 出力 | [analysis/README.md](analysis/README.md) |
-| `python analysis/afpild_*.py` | AFPILD データでのシミュレーション評価 | [analysis/README.md](analysis/README.md) |
+| `python -m tools.afpild.<モジュール>` | AFPILD データの準備とシミュレーション評価 | [tools/afpild/README.md](tools/afpild/README.md) |
+| `python -m tools.starss23.<フォルダ>.<モジュール>` | STARSS23 データの取得と比較実験 | [tools/starss23/README.md](tools/starss23/README.md) |
 | `python -m tools.pipeline` | 複数処理の一括実行 | [tools/README.md](tools/README.md) |
 | `python -m tools.create_sim_json` | シミュレーション設定 JSON の一括生成 | [tools/README.md](tools/README.md) |
 | `python -m tools.compare_model_training` | 複数モデルの精度の集計 | [tools/README.md](tools/README.md) |

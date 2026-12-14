@@ -34,6 +34,8 @@ def execute_json(config_path):
                 v=param.get('v', common_param.get('v', 1.5)),
                 v_sigma=param.get('v_sigma', common_param.get('v_sigma', 0.3)),
                 dir_division=param.get('dir_division', common_param.get('dir_division', 8)),
+                time_step=param.get('time_step', common_param.get('time_step', 1.0)),
+                person_speed_sigma=param.get('person_speed_sigma', common_param.get('person_speed_sigma', 0.1)),
                 datetime_str=param.get('datetime_str', common_param.get('datetime_str', '2024-01-01 00:00:00'))
             )
             crowd_trj.to_csv(output_path)

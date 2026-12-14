@@ -237,6 +237,13 @@ class SimpleCNN2(nn.Module):
         return True
 
 
+class SimpleCNN2Sigmoid(SimpleCNN2):
+    """SimpleCNN2 with an output in (0, 1) for fractional occupancy."""
+
+    def forward(self, x):
+        return torch.sigmoid(super().forward(x))
+
+
 class SimpleCNN3(nn.Module):
     '''
     1D-CNN -> 時間方向に関するAverage Pooling -> 線型結合によるモデル

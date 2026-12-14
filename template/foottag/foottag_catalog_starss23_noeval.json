@@ -1,0 +1,106 @@
+{
+  "config": {
+    "STARSS23_fold3_room12_mix007_source01": {
+      "file": "STARSS23_fold3_room12_mix007_source01/STARSS23_fold3_room12_mix007_source01_e0003_t6.545000-6.740000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": true
+    },
+    "STARSS23_fold3_room12_mix010_source01": {
+      "file": "STARSS23_fold3_room12_mix010_source01/STARSS23_fold3_room12_mix010_source01_e0003_t4.735000-5.020000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": true
+    },
+    "STARSS23_fold3_room14_mix004_source01": {
+      "file": "STARSS23_fold3_room14_mix004_source01/STARSS23_fold3_room14_mix004_source01_e0036_t49.945000-50.200000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": true
+    },
+    "STARSS23_fold3_room22_mix001_source01": {
+      "file": "STARSS23_fold3_room22_mix001_source01/STARSS23_fold3_room22_mix001_source01_e0002_t8.875000-9.070000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": false
+    },
+    "STARSS23_fold3_room22_mix002_source01": {
+      "file": "STARSS23_fold3_room22_mix002_source01/STARSS23_fold3_room22_mix002_source01_e0001_t11.265000-11.550000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": false
+    },
+    "STARSS23_fold3_room7_mix004_source02": {
+      "file": "STARSS23_fold3_room7_mix004_source02/STARSS23_fold3_room7_mix004_source02_e0003_t313.575000-313.870000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": false
+    },
+    "STARSS23_fold3_room9_mix005_source02": {
+      "file": "STARSS23_fold3_room9_mix005_source02/STARSS23_fold3_room9_mix005_source02_e0001_t34.255000-34.540000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": true
+    },
+    "STARSS23_fold4_room10_mix008_source01": {
+      "file": "STARSS23_fold4_room10_mix008_source01/STARSS23_fold4_room10_mix008_source01_e0002_t129.795000-130.130000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": false
+    },
+    "STARSS23_fold4_room15_mix003_source01": {
+      "file": "STARSS23_fold4_room15_mix003_source01/STARSS23_fold4_room15_mix003_source01_e0001_t151.905000-152.200000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": false
+    },
+    "STARSS23_fold4_room15_mix004_source01": {
+      "file": "STARSS23_fold4_room15_mix004_source01/STARSS23_fold4_room15_mix004_source01_e0005_t10.335000-10.600000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": true
+    },
+    "STARSS23_fold4_room15_mix005_source01": {
+      "file": "STARSS23_fold4_room15_mix005_source01/STARSS23_fold4_room15_mix005_source01_e0002_t57.625000-57.980000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": false
+    },
+    "STARSS23_fold4_room15_mix010_source01": {
+      "file": "STARSS23_fold4_room15_mix010_source01/STARSS23_fold4_room15_mix010_source01_e0002_t6.165000-6.390000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": false
+    },
+    "STARSS23_fold4_room16_mix008_source01": {
+      "file": "STARSS23_fold4_room16_mix008_source01/STARSS23_fold4_room16_mix008_source01_e0009_t8.345000-8.570000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": false
+    },
+    "STARSS23_fold4_room16_mix010_source01": {
+      "file": "STARSS23_fold4_room16_mix010_source01/STARSS23_fold4_room16_mix010_source01_e0012_t33.255000-33.550000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": true
+    },
+    "STARSS23_fold4_room16_mix010_source02": {
+      "file": "STARSS23_fold4_room16_mix010_source02/STARSS23_fold4_room16_mix010_source02_e0004_t17.335000-17.630000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": true
+    },
+    "STARSS23_fold4_room16_mix013_source03": {
+      "file": "STARSS23_fold4_room16_mix013_source03/STARSS23_fold4_room16_mix013_source03_e0009_t22.335000-22.630000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": true
+    },
+    "STARSS23_fold4_room16_mix014_source01": {
+      "file": "STARSS23_fold4_room16_mix014_source01/STARSS23_fold4_room16_mix014_source01_e0007_t11.455000-11.640000.wav",
+      "segment": [],
+      "type": "STARSS23",
+      "flag": false
+    }
+  }
+}

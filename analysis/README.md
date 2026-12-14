@@ -1,6 +1,7 @@
 # analysis
 
-モデルの学習・推論・ハイパーパラメータ探索と、AFPILD データを用いたシミュレーション評価を行うモジュールです。
+モデルの学習・推論・ハイパーパラメータ探索を行うモジュールです。
+AFPILD・STARSS23 の評価プログラムは [tools/afpild](../tools/afpild/README.md)・[tools/starss23](../tools/starss23/README.md) に移しました。
 
 | ファイル | 内容 |
 | --- | --- |
@@ -8,7 +9,6 @@
 | `model_common.py` | 学習ループ、評価指標、結果の出力などの共通関数 |
 | `export_least_square_csv.py` | 最小二乗法用に平均パワーと人数の組を CSV 出力 |
 | `test_least_square_training.py` | 最小二乗モデルのテスト |
-| `afpild_*.py` | AFPILD データでの足音シミュレーション評価 |
 | `model_training_old.py` | 旧実装（参考用） |
 
 コマンドはリポジトリのルートから実行します。
@@ -105,6 +105,7 @@ JSON のトップレベル：
 | `model_name` | 説明 |
 | --- | --- |
 | `SimpleCNN`, `SimpleCNN2`, `SimpleCNN3` | log-mel を入力とする 1 次元 CNN（`SimpleCNN2` が主に使われている） |
+| `SimpleCNN2Sigmoid` | `SimpleCNN2` の出力に sigmoid を適用し、平均人数などの0〜1の目標を推定 |
 | `MultiChannelSimpleCNN` | 複数マイク入力の CNN |
 | `AreaSpecificCNN`, `AreaSpecificCNN2` | 領域別推定用 CNN（非推奨） |
 | `Conv1dTransformer` | 1 次元畳み込み + Transformer |
@@ -148,58 +149,6 @@ python -m analysis.export_least_square_csv -c template/model_train/FixedLinear/l
 | オプション | 説明 |
 | --- | --- |
 | `-c, --input-config-json` | 学習設定 JSON |
-
-## AFPILD 評価（afpild_*.py）
-
-AFPILD データセット（マイクアレイ + LiDAR による足音データ）の実測軌跡を用いて、足音シミュレーションと実録音を比較します。
-`data/gis/afpild/` 以下のデータと `workspace/afpild/foottag/` の foottag 設定が必要です。
-これらのスクリプトは `python -m` ではなく、リポジトリのルートで `PYTHONPATH=.` を付けて直接実行します。
-
-実行順：
-```bash
-PYTHONPATH=. python analysis/afpild_pipeline.py --limit 160
-```
-```bash
-PYTHONPATH=. python analysis/afpild_evaluate.py --finalize
-```
-```bash
-PYTHONPATH=. python analysis/afpild_supplement.py
-```
-```bash
-python analysis/afpild_audio_bands.py
-```
-```bash
-python analysis/afpild_report.py
-```
-
-| スクリプト | オプション | 内容 |
-| --- | --- | --- |
-| `afpild_pipeline.py` | `--limit`（既定 160） | 160 試行の軌跡に足音タグを付与し、反射次数 3 で音響シミュレーション。入力のハッシュが変わらなければ完了済みはスキップ |
-| `afpild_evaluate.py` | `--finalize` | 足音イベントの再現性と、実録音との音響特徴の比較。`--finalize` で全 160 件揃った後に集計表・図を作成 |
-| `afpild_supplement.py` | | ランダム化ベースライン、共通時間長での比較、シミュレーション品質確認 |
-| `afpild_audio_bands.py` | | 周波数帯域別のスペクトル比較と被験者単位のブートストラップ |
-| `afpild_report.py` | | `workspace/afpild/evaluation/report.html` を作成 |
-| `afpild_discontinuity.py` | | 生成された足音の途切れの診断（読み取りのみ） |
-
-### 雑音除去を適用した評価
-
-多帯域スペクトルサブトラクション（[tools/afpild_multiband.py](../tools/afpild_multiband.py)）を実録音に適用して比較します。
-
-```bash
-PYTHONPATH=. python analysis/afpild_denoise_evaluate.py --noise-mode quiet
-```
-```bash
-PYTHONPATH=. python analysis/afpild_denoise_evaluate.py --noise-mode first3s
-```
-```bash
-PYTHONPATH=. python analysis/afpild_denoise_report.py
-```
-
-| スクリプト | オプション | 内容 |
-| --- | --- | --- |
-| `afpild_denoise_evaluate.py` | `--noise-mode`（`quiet`：静かなフレームから雑音推定 / `first3s`：冒頭 3 秒から推定）、`--start`, `--limit`（処理する試行の範囲） | 雑音除去と評価指標の計算 |
-| `afpild_denoise_report.py` | | 雑音除去前後の比較レポートを作成 |
-| `afpild_denoise_validate.py` | | 保存された雑音除去済み WAV の検証 |
 
 ## テスト
 

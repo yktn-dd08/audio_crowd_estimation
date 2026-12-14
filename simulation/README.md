@@ -45,6 +45,8 @@ JSON の構成：
 | `start_time`, `end_time` | 0, 100 | 出現時間の範囲 [s] |
 | `v`, `v_sigma` | 1.5, 0.3 | 歩行速度の平均・標準偏差 [m/s] |
 | `dir_division` | 8 | 進行方向の分割数 |
+| `time_step` | 1.0 | 軌跡の時間刻み [s]。出力CSVにも保存 |
+| `person_speed_sigma` | 0.1 | 人物ごとの平均速度のばらつき [m/s] |
 | `datetime_str` | `2024-01-01 00:00:00` | 出力CSVの基準日時 |
 | `fps` | 10 | `output_mp4` を出力する場合のフレームレート |
 
@@ -105,11 +107,20 @@ python -m simulation.crowd_audio -opt footstep -i template/simulation/audio/atc/
 | `height` | 3.0 | 部屋の高さ [m] |
 | `max_order` | 0 | 壁面反射の最大次数（0 は直接音のみ） |
 | `snr` | なし | 加える白色雑音の SNR [dB]。`null` で雑音なし |
+| `footstep_folder` | `data/ambient_sound/footstep` | タグ別の一歩素材フォルダ |
+| `normalize_footsteps` | `true` | 一歩素材を標準偏差1にする。校正済み素材は `false` |
+| `normalize_output` | `true` | 出力を全マイク共通ピークで正規化。校正レベルを保持する場合は `false` |
+| `n_jobs` | -1 | 音響計算の並列数 |
+| `output_duration` | なし | 出力秒数を指定し、余白を0埋め／末尾を切り出す |
+| `random_seed` | なし | 一歩素材選択の乱数seed |
 | `distance_list` | `[1,2,...,10,20,30,40,50]` | マイクからの距離別人数を集計する半径 [m] |
 | `grid_shp` | なし | 指定するとマイク別ではなくグリッド別の人数を集計 |
 | `x_idx_range`, `y_idx_range` | なし | グリッド集計の対象インデックス範囲 |
 | `time_unit` | 10.0 | 1回のシミュレーションで処理する時間長 [s]（タスクの `params` でのみ指定可能） |
 | `overwrite` | false | `output_folder/signal_info.json` が存在するタスクを再実行するか |
+| `background_folder` | なし | 背景雑音WAVのフォルダ（またはそのリスト）。指定するとシーンごとにフォルダを1つ選び、WAVをランダムな開始位置でつなげて足音に加える（スケールはそのまま） |
+| `background_weights` | 均等 | `background_folder` がリストのときの各フォルダの選択確率 |
+| `background_gain_db` | なし | `[最小, 最大]` を指定すると、シーンごとに一様分布の音量[dB]を背景雑音に掛ける |
 
 上記はタスクの `params` で個別に上書きできます（`roi_shp` も `params.roi_shp` で上書き可）。
 
@@ -119,7 +130,7 @@ python -m simulation.crowd_audio -opt footstep -i template/simulation/audio/atc/
 
 | ファイル | 内容 |
 | --- | --- |
-| `sim_micXXXX.wav` | マイクごとのシミュレーション音声（全マイク共通の最大値で正規化） |
+| `sim_micXXXX.wav` | マイクごとのシミュレーション音声（既定では全マイク共通ピークで正規化） |
 | `crowd.csv` | ROI 全体の人数（列 `t, crowd`） |
 | `crowd_micXXXX.csv` | 各マイクについて 1 秒ごとの人数（列 `count, distance_<半径>..., t`）。`distance_3` はマイクから 3 m 以内の人数 |
 | `crowd_grid.csv` | グリッド指定時のグリッド別人数 |
@@ -136,3 +147,5 @@ python -m simulation.crowd_audio -opt footstep -i template/simulation/audio/atc/
 
 - [template/simulation/trajectory/random_crowd_trajectory.json](../template/simulation/trajectory/random_crowd_trajectory.json) は `option` が `crowd_trajectory` になっており、何も実行されません。`random` に変更してください。
 - `template/simulation/audio/` の多く（11ファイル）で `max_orders` と書かれていますが、読まれるキーは `max_order` です（反射次数は 0 になります）。
+
+`signal_info.json` の `signal_max` と `output_scale` は、保存時に割った係数です。`normalize_output: false` なら両方1となり、元のピークを `raw_signal_max` に保存します。校正済み信号を再構成する既存の読み込み処理とも対応します。ランダム軌跡は指定された終了時刻までを生成し、`time_step` 列を音響処理が読み取ります。

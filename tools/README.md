@@ -14,8 +14,10 @@
 | `create_heatmap_gif.py` | グリッド人数のヒートマップ動画 |
 | `create_calibrated_dataset.py` | 実録音を学習用フォルダ形式に変換 |
 | `denoise.py` | スペクトルサブトラクション / ウィーナーフィルタによる雑音除去 |
-| `afpild_multiband.py` | AFPILD 評価用の多帯域スペクトルサブトラクション（[analysis/README.md](../analysis/README.md) 参照） |
 | `correct_simulation_path.py` | シミュレーション出力内のパス修正用 |
+| `afpild/` | AFPILD データの準備と評価（[afpild/README.md](afpild/README.md)） |
+| `common/` | データセットに依らない共通部品（音声読み込み、評価指標・ブートストラップ、雑音除去、軌跡、HTML/PDF レポート）（[common/README.md](common/README.md)） |
+| `starss23/` | STARSS23 データの取得・評価クリップ作成と比較実験（[starss23/README.md](starss23/README.md)） |
 
 コマンドはリポジトリのルートから実行します。
 
@@ -78,6 +80,8 @@ python -m tools.create_sim_json -opt rnd_trj -s setting.json -v 0.8 1.3 1.8 -p 1
 
 - `rnd_trj`：基本設定 `{"roi_shp", "wall_shp"(任意), "output_folder", "tag"}`。v, p の組み合わせごとに `dir_division ∈ {8,4,2}` × `v_sigma ∈ {0.3,0.2,0.1,0.0}` の 12 シナリオを生成
 - `audio`：基本設定 `{"glob_path", "roi_shp", "mic_shp", "output_folder", "snr", "height", "max_order"}`。`glob_path` に一致する全軌跡CSVのタスクを生成
+- `rnd_trj` の任意キー：`repeat_num`（各条件の繰り返し数、既定1）, `start_time`, `end_time`（既定 0, 3600）, `time_step`, `dir_division_list`（既定 `[8,4,2]`）, `v_sigma_list`（既定 `[0.3,0.2,0.1,0.0]`）, `person_speed_sigma`, `random_seed`（タスクごとに +通し番号）, `file_prefix`（既定 `roi1`）
+- `audio` の任意キー：`footstep_folder`, `normalize_footsteps`, `normalize_output`, `n_jobs`, `output_duration`, `random_seed`, `distance_list`, `overwrite` を指定すると、音響シミュレーション JSON にそのまま書き出す
 - `sfm_trj`：現状 CLI からは動作しません（下記「注意点」）
 
 ## create_ml_json.py

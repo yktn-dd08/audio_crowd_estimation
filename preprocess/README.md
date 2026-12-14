@@ -137,3 +137,7 @@ python -m preprocess.disco_data -opt feature -i <DISCOフォルダ> -o <出力�
 - `foot_tag_all` は、内部で `foot_tag_all()` に `config_json` と `foot_tag_json` が逆順で渡されているため、そのままでは動作しません。
 - `sim_data.py -opt plot` は旧形式の出力（`sim0.wav`）を前提としているため、現在の出力には使えません。
 - `python -m common.audio_crowd -opt segment` も同様のセグメンテーションを行いますが、旧実装（相互相関による位置合わせなし）です。
+
+足音タグ設定に `"foot_step": [0.20119, 0.47276]` のように正の最小・最大歩幅 [m] を指定すると、人物ごとにその範囲で一様に選びます。省略時は従来の「身長×0.35」です。`height` の単位は従来どおりcm、出力CSVの `height` と `foot_step` はmです。
+
+`foot_tag_all` に `seed_by_file=True` を渡すと、ファイル名から `random_state` をずらします（既定は従来どおり全ファイル同じ）。1シーン1人のように人数が少ない場合に、全シーンで同じタグ・歩幅になるのを防ぎます。

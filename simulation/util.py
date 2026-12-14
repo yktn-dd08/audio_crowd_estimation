@@ -374,12 +374,12 @@ class FootstepSound:
     """
     FOLDER = './data/ambient_sound/footstep'
 
-    def __init__(self, sampling_rate=16000):
+    def __init__(self, sampling_rate=16000, folder=None, normalize=True):
         self.fs = sampling_rate
-        self.folder_list = glob.glob(f'{FootstepSound.FOLDER}/*')
+        self.folder_list = glob.glob(f'{folder or FootstepSound.FOLDER}/*')
         self.file_dict = {os.path.basename(fl): glob.glob(f'{fl}/*.wav') for fl in self.folder_list}
         self.wav_tag = list(self.file_dict.keys())
-        self.wav_dict = {tag: [FootstepSound.__read_wav_file(f, self.fs) for f in files]
+        self.wav_dict = {tag: [FootstepSound.__read_wav_file(f, self.fs, normalize=normalize) for f in files]
                          for tag, files in self.file_dict.items()}
 
     @staticmethod
@@ -427,13 +427,14 @@ class FootstepSound:
 
 class CrowdSim:
     @classmethod
-    def from_shp(cls, shp_path, height=3.0, max_order=0):
+    def from_shp(cls, shp_path, height=3.0, max_order=0, **kwargs):
         logger.info(msg=f'read shp - {shp_path}')
         df = gpd.read_file(shp_path)
         room_polygon = df['geometry'].loc[0]
-        return cls(room_polygon=room_polygon, height=height, max_order=max_order)
+        return cls(room_polygon=room_polygon, height=height, max_order=max_order, **kwargs)
 
-    def __init__(self, room_polygon: Polygon, height=3.0, max_order=0):
+    def __init__(self, room_polygon: Polygon, height=3.0, max_order=0,
+                 footstep_folder=None, normalize_footsteps=True, n_jobs=-1):
         self.crowd_list = None
         self.footstep = []
         self.room_polygon = room_polygon
@@ -441,7 +442,8 @@ class CrowdSim:
         self.room_info = {'corners': room_coordinates.T, 'fs': SR, 'max_order': max_order}
         self.room_height = height
         self.mic_info = None
-        self.foot_sound = FootstepSound(sampling_rate=SR)
+        self.foot_sound = FootstepSound(sampling_rate=SR, folder=footstep_folder, normalize=normalize_footsteps)
+        self.n_jobs = n_jobs
 
         # self.foot_tags = []  # setting the foot tag for each person
         self.person_sound_info = [{}]  # setting the sound information(trajectory, foot tag and footstep index)
@@ -648,7 +650,7 @@ class CrowdSim:
             }
             return result
 
-        res_list = Parallel(n_jobs=-1)(delayed(_sim_group)(i) for i in tqdm(range(len(sim_param_group)),
+        res_list = Parallel(n_jobs=self.n_jobs)(delayed(_sim_group)(i) for i in tqdm(range(len(sim_param_group)),
                                                                             desc='[Audio crowd simulation]'))
         # res_list = [self.__sim_group(sp) for sp in tqdm(sim_param_group)]
         signal_size = max([r['delay'] + r['signal'].shape[1] for r in res_list])
@@ -1292,7 +1294,9 @@ class CrowdTrajectory:
             v=1.5,
             v_sigma=0.3,
             dir_division=8,
-            datetime_str='2024-01-01 00:00:00'
+            datetime_str='2024-01-01 00:00:00',
+            time_step=1.0,
+            person_speed_sigma=0.1,
     ):
         """
         ランダム人流シミュレーションによる人流軌跡を生成する
@@ -1325,8 +1329,9 @@ class CrowdTrajectory:
             person_trajectory = PersonTrajectory(
                 pid=pid,
                 start_time=each_start_time,
+                duration=end_time - each_start_time,
                 room_polygon=self.room_polygon,
-                v=v+random.gauss(0, 0.1),
+                v=max(0.03, v+random.gauss(0, person_speed_sigma)),
                 v_sigma=v_sigma,
                 dir_sigma=math.pi / dir_division,
                 walls=self.walls,
@@ -1341,10 +1346,10 @@ class CrowdTrajectory:
         # TODO 並列化処理の実装
         for pt in self.person_trajectories:
             # pt.generate_trajectory(simulation_total_time=sim_total_time)
-            pt.generate_trajectory(simulation_total_time=end_time - pt.start_time)
+            pt.generate_trajectory(time_step=time_step, simulation_total_time=end_time - pt.start_time)
             start_time = dt + timedelta(seconds=pt.start_time)
             line_string = pt.trajectory
-            trj_list.append({'id': pt.pid, 'start_time': start_time, 'geom': line_string})
+            trj_list.append({'id': pt.pid, 'start_time': start_time, 'geom': line_string, 'time_step': time_step})
             pbar.update(1)
         self.crowd_trj_df = pd.DataFrame(trj_list)
         logger.info('crowd trajectory generated.')

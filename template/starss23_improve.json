@@ -1,0 +1,56 @@
+{
+  "evaluation_root": "/Users/ykitano/Desktop/work/git/audio_crowd_estimation/data/starss23_footstep",
+  "library_root": "data/ambient_sound/STARSS23_footstep_dataset",
+  "step_root": "data/ambient_sound/footstep",
+  "step_pairs": "/Users/ykitano/Documents/ChatGPT/社会人博士/starss23_single_steps/step_length_analysis/adjacent_selected_step_pairs.csv",
+  "step_speeds": "/Users/ykitano/Documents/ChatGPT/社会人博士/starss23_single_steps/speed_analysis/speed_per_step.csv",
+  "esc_config": "footstep_config.json",
+  "esc_step_root": "data/ambient_sound/footstep",
+  "esc_surfaces": [
+    "wood"
+  ],
+  "output_root": "workspace/starss23_auto_codex/starss23_improved",
+  "train_scenes": 768,
+  "valid_scenes": 192,
+  "data_seed": 20261208,
+  "model_seeds": [
+    0,
+    1,
+    2
+  ],
+  "epochs": 50,
+  "batch_size": 64,
+  "learning_rate": 0.0001,
+  "cpu_threads": 4,
+  "device": "cpu",
+  "cnn": {
+    "layer_num": 3,
+    "kernel_size": [
+      9,
+      23,
+      23
+    ],
+    "dilation_size": [
+      3,
+      1,
+      1
+    ],
+    "inter_ch": [
+      16,
+      13,
+      12
+    ],
+    "pool_size": [
+      2,
+      1,
+      1
+    ]
+  },
+  "baseline_root": "workspace/starss23_auto_codex/starss23_comparison",
+  "metadata_root": "/Users/ykitano/Documents/ChatGPT/社会人博士/starss23_inspection/sources/metadata/metadata_dev",
+  "improved_train_scenes": 1536,
+  "improved_valid_scenes": 256,
+  "screen_scenes": 768,
+  "screen_epochs": 32,
+  "final_epochs": 60
+}

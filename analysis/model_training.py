@@ -32,6 +32,7 @@ MODEL_LIST = [
     'VGGishTransformer',
     'SimpleCNN',
     'SimpleCNN2',
+    'SimpleCNN2Sigmoid',
     'SimpleCNN3',
     'AreaSpecificCNN',
     'AreaSpecificCNN2',
@@ -930,7 +931,7 @@ def is_valid_model(model_name, model_param):
         モデルパラメタが妥当であればTrue、そうでなければFalse
     """
     assert model_name in MODEL_LIST, f'You can choose model: {MODEL_LIST}.'
-    if model_name in ['SimpleCNN2', 'SimpleCNN3', 'AreaSpecificCNN', 'AreaSpecificCNN2', 'MultiChannelSimpleCNN']:
+    if model_name in ['SimpleCNN2', 'SimpleCNN2Sigmoid', 'SimpleCNN3', 'AreaSpecificCNN', 'AreaSpecificCNN2', 'MultiChannelSimpleCNN']:
         func = eval(model_name)
         func_params = list(signature(func.is_valid).parameters.keys())
         setting_params = {k: model_param[k] for k in func_params if k in model_param.keys()}

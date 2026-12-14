@@ -3,6 +3,7 @@ import json
 import argparse
 import itertools
 import os.path
+from datetime import datetime, timedelta
 
 
 def extract_param_from_codex(codex_dict, v, p, scenario_num=12):
@@ -132,6 +133,16 @@ def rnd_trj_json(setting_param, v_list, p_list, output_json):
         wall_shp: str, 任意, 壁のシェープファイルパス
         output_folder: str, 必須, 出力フォルダパス
         tag: str, 任意, 人流シミュレーションのタグ(ex: atc_rnd, gc_rnd, rec_rnd)
+        以下は任意（省略時は従来どおり）
+        start_time, end_time: float, シミュレーション時間範囲[s]（既定 0, 3600）
+        time_step: float, 軌跡の時間刻み[s]（既定 なし=実行側の既定1.0）
+        dir_division_list: list[int], 進行方向の分割数のリスト（既定 [8, 4, 2]）
+        v_sigma_list: list[float], 速度の標準偏差のリスト（既定 [0.3, 0.2, 0.1, 0.0]）
+        person_speed_sigma: float, 人物ごとの平均速度のばらつき（既定 なし=実行側の既定0.1）
+        random_seed: int, 指定するとタスクごとに random_seed + 通し番号 を設定（再現性確保）
+        file_prefix: str, 出力CSV名の接頭辞（既定 'roi1'）
+        repeat_num: int, 各(v, p, dir_division, v_sigma)の組み合わせを繰り返す回数（既定 1）。
+            random_seedと併用すると、同じ条件で乱数だけ異なるシーンを複数作れる
     v_list: list[float]
         必須, 速度のリスト
     p_list: list[int]
@@ -144,34 +155,45 @@ def rnd_trj_json(setting_param, v_list, p_list, output_json):
     result_dict = {
         'option': 'random',
         'param': {
-            'start_time': 0,
-            'end_time': 3600,
+            'start_time': setting_param.get('start_time', 0),
+            'end_time': setting_param.get('end_time', 3600),
             'dt': 1.0,
             'roi_shp': setting_param['roi_shp']
         }
     }
     if 'wall_shp' in setting_param:
         result_dict['param']['wall_shp'] = setting_param['wall_shp']
+    for key in ['time_step', 'person_speed_sigma']:
+        if key in setting_param:
+            result_dict['param'][key] = setting_param[key]
     base_tag = setting_param['tag']
-    dir_division = [8, 4, 2]
-    v_sigma = [0.3, 0.2, 0.1, 0.0]
+    dir_division = setting_param.get('dir_division_list', [8, 4, 2])
+    v_sigma = setting_param.get('v_sigma_list', [0.3, 0.2, 0.1, 0.0])
+    random_seed = setting_param.get('random_seed', None)
+    file_prefix = setting_param.get('file_prefix', 'roi1')
+    repeat_num = int(setting_param.get('repeat_num', 1))
+    idx_digits = max(2, len(str(len(dir_division) * len(v_sigma) * repeat_num)))
     task_list = {}
+    seed_idx = 0
     for v, p in itertools.product(v_list, p_list):
         vv = f'{int(v * 10):02d}'
         tag_name = f'{base_tag}_v{vv}_p{p}'
         idx = 1
-        for dd, vs in itertools.product(dir_division, v_sigma):
-            task_name = f'{tag_name}_crowd0101_{idx:02d}'
+        for dd, vs, _ in itertools.product(dir_division, v_sigma, range(repeat_num)):
+            task_name = f'{tag_name}_crowd0101_{idx:0{idx_digits}d}'
             task_value = {
-                'output_csv': f"{setting_param['output_folder']}/roi1_{task_name}.csv",
+                'output_csv': f"{setting_param['output_folder']}/{file_prefix}_{task_name}.csv",
                 'dir_division': dd,
                 'v': v,
                 'v_sigma': vs,
                 'person_num': p,
-                'datetime_str': f'2024-01-01 {idx:02d}:00:00'
+                'datetime_str': (datetime(2024, 1, 1) + timedelta(hours=idx)).strftime('%Y-%m-%d %H:%M:%S')
             }
+            if random_seed is not None:
+                task_value['random_seed'] = int(random_seed) + seed_idx
             task_list[task_name] = task_value
             idx += 1
+            seed_idx += 1
     result_dict['task_list'] = task_list
     folder = os.path.dirname(output_json)
     os.makedirs(folder, exist_ok=True)
@@ -194,6 +216,9 @@ def audio_json(setting_param, output_json):
         height: float, 任意, 人の高さ(m)
         max_order: int, 任意, 音響シミュレーションの最大反射次数
         output_folder: str, 必須, 音響信号の出力フォルダパス
+        以下は任意（指定した場合のみJSONに書き出し、crowd_audio.footstep_simulation_taskが読む）
+        footstep_folder, normalize_footsteps, normalize_output, n_jobs, output_duration,
+        random_seed, distance_list, overwrite, background_folder, background_weights, background_gain_db
     output_json: str
         必須, 出力JSONファイルパス
 
@@ -209,7 +234,7 @@ def audio_json(setting_param, output_json):
     max_order = setting_param.get('max_order', 0)
     output_folder = setting_param['output_folder']
     task_list = {}
-    for file_path in glob.glob(glob_path):
+    for file_path in sorted(glob.glob(glob_path)):
         base_name = os.path.basename(file_path).split('.')[0]
         output_path = f'{output_folder}/{base_name}'
         task_list[base_name] = {
@@ -223,8 +248,13 @@ def audio_json(setting_param, output_json):
         'snr': snr,
         'height': height,
         'max_order': max_order,
-        'task_list': task_list
     }
+    for key in ['footstep_folder', 'normalize_footsteps', 'normalize_output', 'n_jobs', 'output_duration',
+                'random_seed', 'distance_list', 'overwrite',
+                'background_folder', 'background_weights', 'background_gain_db']:
+        if key in setting_param:
+            result_dict[key] = setting_param[key]
+    result_dict['task_list'] = task_list
     folder = os.path.dirname(output_json)
     os.makedirs(folder, exist_ok=True)
     with open(output_json, 'w') as f:

@@ -1,0 +1,36 @@
+{
+  "include": {
+    "tag": [
+      "STARSS23_fold3_room12_mix007_source01",
+      "STARSS23_fold3_room12_mix010_source01",
+      "STARSS23_fold3_room14_mix004_source01",
+      "STARSS23_fold3_room9_mix005_source02",
+      "STARSS23_fold4_room15_mix004_source01",
+      "STARSS23_fold4_room16_mix010_source01",
+      "STARSS23_fold4_room16_mix010_source02",
+      "STARSS23_fold4_room16_mix013_source03"
+    ]
+  },
+  "exclude": {
+    "tag": [
+      "STARSS23_fold3_room22_mix001_source01",
+      "STARSS23_fold3_room22_mix002_source01",
+      "STARSS23_fold3_room7_mix004_source02",
+      "STARSS23_fold4_room10_mix008_source01",
+      "STARSS23_fold4_room15_mix003_source01",
+      "STARSS23_fold4_room15_mix005_source01",
+      "STARSS23_fold4_room15_mix010_source01",
+      "STARSS23_fold4_room16_mix008_source01",
+      "STARSS23_fold4_room16_mix014_source01"
+    ]
+  },
+  "random_state": 8100,
+  "height": [
+    170,
+    170
+  ],
+  "foot_step": [
+    0.2011913239702941,
+    0.4727560313505855
+  ]
+}

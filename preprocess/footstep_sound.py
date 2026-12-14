@@ -1,6 +1,7 @@
 import glob
 import json
 import os.path
+import zlib
 
 import librosa
 import argparse
@@ -138,13 +139,23 @@ def footstep_decompose(wav_name):
     return
 
 
-def add_foot_tag(input_csv, output_csv, config_json, foot_tag_json):
+def file_seed_offset(file_path):
+    """ファイル名(拡張子なし)から決まる、実行環境に依らない乱数シードのずらし幅。"""
+    name = os.path.splitext(os.path.basename(file_path))[0]
+    return zlib.crc32(name.encode('utf-8')) % 1000003
+
+
+def add_foot_tag(input_csv, output_csv, config_json, foot_tag_json, random_state_offset=0):
+    """random_state_offsetを指定すると、foottag設定のrandom_stateにその値を足して使う。"""
     logger.info(f'Read {input_csv}')
     df = pd.read_csv(input_csv)
     id_list = pd.unique(df['id'].astype(str)).tolist()
     logger.info(f'# of ID: {len(id_list)}')
 
     foot_tag_setting = FootTagSetting.read_json(foot_tag_json)
+    if random_state_offset:
+        foot_tag_setting.random_state += int(random_state_offset)
+        logger.info(f'random_state: {foot_tag_setting.random_state} (offset {random_state_offset})')
     conf = EnvSoundConfig.read_json(config_json)
     foot_tag_list = foot_tag_setting.get_tag_list(conf, len(id_list))
     height_list = foot_tag_setting.get_height_list(len(id_list))
@@ -155,6 +166,10 @@ def add_foot_tag(input_csv, output_csv, config_json, foot_tag_json):
     df['foot_tag'] = df['id'].apply(lambda x: foot_tag_dict[str(x)])
     df['height'] = df['id'].apply(lambda x: height_dict[str(x)] / 100)
     df['foot_step'] = df['height'] * 0.35
+    steps = foot_tag_setting.get_foot_step_list(len(id_list))
+    if steps is not None:
+        step_dict = dict(zip(id_list, steps))
+        df['foot_step'] = df['id'].apply(lambda x: step_dict[str(x)])
 
     logger.info(f'Write {output_csv}')
     folder = os.path.dirname(output_csv)
@@ -163,8 +178,14 @@ def add_foot_tag(input_csv, output_csv, config_json, foot_tag_json):
     return
 
 
-def foot_tag_all(glob_path, folder_before, folder_after, foot_tag_json, config_json='./footstep_config.json'):
-    file_list = glob.glob(glob_path)
+def foot_tag_all(glob_path, folder_before, folder_after, foot_tag_json, config_json='./footstep_config.json',
+                 seed_by_file=False):
+    """
+    seed_by_file=Trueのとき、ファイル名ごとにrandom_stateをずらす(file_seed_offset)。
+    既定(False)では全ファイルで同じrandom_stateを使うため、人物IDが同じなら同じタグ・歩幅になる。
+    1シーン1人のように人数が少ない場合はTrueにする。ファイル名が同じなら別の出力先でも同じ乱数になる。
+    """
+    file_list = sorted(glob.glob(glob_path))
     for file_path in file_list:
         file_name = os.path.basename(file_path)
         output_path = file_path.replace(f'/{folder_before}/', f'/{folder_after}/')
@@ -176,7 +197,8 @@ def foot_tag_all(glob_path, folder_before, folder_after, foot_tag_json, config_j
             input_csv=file_path,
             output_csv=output_path,
             config_json=config_json,
-            foot_tag_json=foot_tag_json
+            foot_tag_json=foot_tag_json,
+            random_state_offset=file_seed_offset(file_path) if seed_by_file else 0
         )
     logger.info(f'{len(file_list)} files are completed.')
     return

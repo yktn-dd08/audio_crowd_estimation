@@ -315,6 +315,7 @@ class FootTagSetting(BaseModel):
     exclude: SoundCondition | None = None
     random_state: int
     height: list[float] | None = None
+    foot_step: list[float] | None = None
 
     @classmethod
     def read_json(cls, file_name):
@@ -351,6 +352,14 @@ class FootTagSetting(BaseModel):
         self.set_seed()
         height_mm = [170, 170] if self.height is None else self.height
         return (np.random.random(height_num) * (height_mm[1] - height_mm[0]) + height_mm[0]).tolist()
+
+    def get_foot_step_list(self, person_num):
+        if self.foot_step is None:
+            return None
+        limits = np.asarray(self.foot_step, dtype=float)
+        if limits.shape != (2,) or not np.isfinite(limits).all() or not 0 < limits[0] <= limits[1]:
+            raise ValueError('foot_step must contain positive minimum/maximum metres')
+        return np.random.default_rng(self.random_state + 1).uniform(*limits, size=person_num).tolist()
 
 def footstep_sound_segmentation(input_folder, output_folder, config_json):
     conf = EnvSoundConfig.read_json(config_json)

@@ -1,11 +1,77 @@
 import argparse
+import zlib
+from functools import lru_cache
 from simulation.util import *
 logger = get_logger('simulation.crowd_audio')
 
 
+@lru_cache(maxsize=None)
+def _load_background_folder(folder):
+    """背景雑音フォルダ内のWAVをSRのfloat配列として読み込む（スケールは変えない）。"""
+    files = sorted(glob.glob(f'{folder}/*.wav'))
+    if not files:
+        raise FileNotFoundError(f'No wav files in background folder: {folder}')
+    result = []
+    for f in files:
+        fs, x = wavfile.read(f)
+        if x.dtype == np.int16:
+            x = x.astype(float) / 32768.0
+        elif x.dtype == np.int32:
+            x = x.astype(float) / 2147483648.0
+        else:
+            x = x.astype(float)
+        if x.ndim > 1:
+            x = x[:, 0]
+        if fs != SR:
+            x = librosa.resample(y=x, orig_sr=fs, target_sr=SR)
+        result.append((f, x))
+    return result
+
+
+def make_background(n_samples, background_folder, background_weights=None, background_gain_db=None,
+                    seed=None, crossfade_sec=0.02):
+    """
+    背景雑音を n_samples 分作る。
+    background_folder(フォルダまたはそのリスト)から background_weights の確率でフォルダを1つ選び、
+    その中のWAVをランダムな順番・開始位置でつなげる（つなぎ目はクロスフェード）。
+    background_gain_db=[最小, 最大] を指定すると一様分布の音量[dB]を掛ける。
+    """
+    folders = [background_folder] if isinstance(background_folder, str) else list(background_folder)
+    weights = np.ones(len(folders)) if background_weights is None else np.asarray(background_weights, dtype=float)
+    rng = np.random.default_rng(seed)
+    k = int(rng.choice(len(folders), p=weights / weights.sum()))
+    bank = _load_background_folder(folders[k])
+    fade = max(1, int(crossfade_sec * SR))
+    out = np.zeros(n_samples)
+    pos, used = 0, []
+    while pos < n_samples:
+        f, x = bank[int(rng.integers(len(bank)))]
+        if len(x) <= 2 * fade:
+            continue
+        st = int(rng.integers(0, max(1, len(x) - 2 * fade)))
+        piece = x[st:].copy()
+        if pos > 0:  # 前の素材とクロスフェード
+            n = min(fade, len(piece), pos)
+            ramp = np.linspace(0.0, 1.0, n)
+            out[pos - n:pos] = out[pos - n:pos] * (1 - ramp) + piece[:n] * ramp
+            piece = piece[n:]
+        m = min(len(piece), n_samples - pos)
+        out[pos:pos + m] = piece[:m]
+        used.append({'file': f, 'start_sample': st, 'samples': int(m)})
+        pos += m
+    gain_db = 0.0 if background_gain_db is None else float(rng.uniform(*background_gain_db))
+    out *= 10 ** (gain_db / 20)
+    return out, {'folder': folders[k], 'gain_db': gain_db, 'pieces': used}
+
+
 def audio_crowd_simulation(crowd_csv, room_shp, output_folder, mic_shp=None, snr=None, time_unit=10.0,
                            distance_list=None, grid_shp=None, x_idx_range=None, y_idx_range=None,
-                           height=3.0, max_order=0):
+                           height=3.0, max_order=0, footstep_folder=None, normalize_footsteps=True,
+                           normalize_output=True, n_jobs=-1, output_duration=None, random_seed=None,
+                           background_folder=None, background_weights=None, background_gain_db=None):
+    if random_seed is not None:
+        random.seed(random_seed)
+        np.random.seed(random_seed)
     signal_info = {}
     if distance_list is None:
         distance_list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50]
@@ -18,7 +84,8 @@ def audio_crowd_simulation(crowd_csv, room_shp, output_folder, mic_shp=None, snr
     logger.info(f'simulation time: {st_time} - {ed_time}')
 
     # print('Reading Simulation room shapefile.')
-    crowd_sim = CrowdSim.from_shp(room_shp, height, max_order)
+    crowd_sim = CrowdSim.from_shp(room_shp, height, max_order, footstep_folder=footstep_folder,
+                                 normalize_footsteps=normalize_footsteps, n_jobs=n_jobs)
     signal_info['shp_file'] = room_shp
     signal_info['corner'] = []
     for i, corner in enumerate(crowd_sim.room_info['corners'].T):
@@ -47,6 +114,9 @@ def audio_crowd_simulation(crowd_csv, room_shp, output_folder, mic_shp=None, snr
     if not os.path.exists(output_folder):
         os.makedirs(output_folder)
     signals = crowd_sim.simulation(multi_process=True, time_unit=time_unit)
+    if output_duration is not None:
+        samples = int(round(output_duration * SR))
+        signals = np.pad(signals[:, :samples], ((0, 0), (0, max(0, samples - signals.shape[1]))))
 
     # add noise
     max_signal = np.abs(signals).max()
@@ -59,7 +129,20 @@ def audio_crowd_simulation(crowd_csv, room_shp, output_folder, mic_shp=None, snr
         signals += np.random.normal(0.0, sigma_n, size=signals.shape)
         signal_info['noise_sigma'] = float(sigma_n)
 
-    signals = signals / max_signal
+    if background_folder is not None:
+        # 背景雑音（実録音・合成雑音など）を加える。乱数はrandom_seedと出力フォルダ名から決め、シーンごとに変える
+        bg_seed = [0 if random_seed is None else int(random_seed),
+                   zlib.crc32(os.path.basename(os.path.normpath(output_folder)).encode('utf-8'))]
+        background, bg_info = make_background(signals.shape[1], background_folder, background_weights,
+                                              background_gain_db, seed=bg_seed)
+        signals += background[None, :]  # 全マイクに同じ背景雑音を加える
+        signal_info['background'] = bg_info | {'weights': background_weights, 'gain_db_range': background_gain_db}
+
+    scale = max_signal if normalize_output and max_signal > 0 else 1.0
+    signals = signals / scale
+    signal_info.update(normalize_footsteps=normalize_footsteps, normalize_output=normalize_output,
+                       output_scale=float(scale), signal_max=float(scale), raw_signal_max=float(max_signal),
+                       footstep_folder=footstep_folder, random_seed=random_seed)
 
     for s in range(len(signals)):
         wav_path = f'{output_folder}/sim_mic{id_list[s]:04}.wav'
@@ -130,7 +213,11 @@ def footstep_simulation_task(config_path):
             x_idx_range=task_cfg.get('params', {}).get('x_idx_range', common_x_idx_range),
             y_idx_range=task_cfg.get('params', {}).get('y_idx_range', common_y_idx_range),
             height=task_cfg.get('params', {}).get('height', common_height),
-            max_order=task_cfg.get('params', {}).get('max_order', common_max_order)
+            max_order=task_cfg.get('params', {}).get('max_order', common_max_order),
+            **{key: task_cfg.get('params', {}).get(key, cfg.get(key, default)) for key, default in
+               [('footstep_folder', None), ('normalize_footsteps', True), ('normalize_output', True),
+                ('n_jobs', -1), ('output_duration', None), ('random_seed', None),
+                ('background_folder', None), ('background_weights', None), ('background_gain_db', None)]}
         )
         task_num += 1
     logger.info(f'{task_num} tasks are completed.')
